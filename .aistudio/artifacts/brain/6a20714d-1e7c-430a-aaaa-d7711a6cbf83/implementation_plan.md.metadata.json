@@ -1,6 +1,0 @@
-{
-  "summary": "Implementation plan to rebrand the application from ORBIT to Syllabus Checklist across all visible UI, browser tab metadata, app metadata, and exported backup filenames while preserving the existing localStorage progress key and keeping the single-line floating header balanced across desktop and mobile viewports.",
-  "updatedAt": "2026-12-19T08:01:11.195548728Z",
-  "requestFeedback": true,
-  "userFacing": true
-}

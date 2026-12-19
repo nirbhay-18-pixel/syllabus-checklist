@@ -1,0 +1,154 @@
+{
+  "COMMON::Physics::Units and Measurements": [
+    "p11-01"
+  ],
+  "COMMON::Physics::Kinematics": [
+    "p11-02",
+    "p11-03"
+  ],
+  "COMMON::Physics::Laws of Motion": [
+    "p11-04"
+  ],
+  "COMMON::Physics::Work, Energy and Power": [
+    "p11-05"
+  ],
+  "COMMON::Physics::Rotational Motion": [
+    "p11-06"
+  ],
+  "COMMON::Physics::Gravitation": [
+    "p11-07"
+  ],
+  "COMMON::Physics::Thermodynamics and Kinetic Theory": [
+    "p11-08"
+  ],
+  "COMMON::Physics::Oscillations and Waves": [
+    "p11-09",
+    "p11-10"
+  ],
+  "COMMON::Physics::Electrostatics": [
+    "p12-01",
+    "p12-02"
+  ],
+  "COMMON::Physics::Current Electricity": [
+    "p12-03"
+  ],
+  "COMMON::Physics::Magnetism": [
+    "p12-04"
+  ],
+  "COMMON::Physics::Electromagnetic Induction and AC": [
+    "p12-05",
+    "p12-06"
+  ],
+  "COMMON::Physics::Optics": [
+    "p12-07",
+    "p12-08"
+  ],
+  "COMMON::Physics::Modern Physics": [
+    "p12-09",
+    "p12-10",
+    "p12-11"
+  ],
+  "COMMON::Physics::Semiconductors": [
+    "p12-12"
+  ],
+  "COMMON::Chemistry::Mole Concept": [
+    "c11-01"
+  ],
+  "COMMON::Chemistry::Atomic Structure": [
+    "c11-02"
+  ],
+  "COMMON::Chemistry::Periodicity": [
+    "c11-03"
+  ],
+  "COMMON::Chemistry::Chemical Bonding": [
+    "c11-04"
+  ],
+  "COMMON::Chemistry::Thermodynamics": [
+    "c11-05"
+  ],
+  "COMMON::Chemistry::Chemical Equilibrium": [
+    "c11-06"
+  ],
+  "COMMON::Chemistry::Redox Reactions": [
+    "c11-07"
+  ],
+  "COMMON::Chemistry::GOC and Hydrocarbons": [
+    "c11-08",
+    "c11-09"
+  ],
+  "COMMON::Chemistry::Solutions": [
+    "c12-01"
+  ],
+  "COMMON::Chemistry::Electrochemistry": [
+    "c12-02"
+  ],
+  "COMMON::Chemistry::Chemical Kinetics": [
+    "c12-03"
+  ],
+  "COMMON::Chemistry::Coordination Compounds": [
+    "c12-05"
+  ],
+  "COMMON::Chemistry::Organic Oxygen Compounds": [
+    "c12-07",
+    "c12-08"
+  ],
+  "COMMON::Chemistry::Organic Nitrogen Compounds": [
+    "c12-09"
+  ],
+  "COMMON::Chemistry::Biomolecules": [
+    "c12-10"
+  ],
+  "COMMON::Mathematics::Sets, Relations and Functions": [
+    "m11-01",
+    "m11-02"
+  ],
+  "COMMON::Mathematics::Complex Numbers and Quadratic Equations": [
+    "m11-04"
+  ],
+  "COMMON::Mathematics::Permutations and Combinations": [
+    "m11-05"
+  ],
+  "COMMON::Mathematics::Binomial Theorem": [
+    "m11-06"
+  ],
+  "COMMON::Mathematics::Sequences and Series": [
+    "m11-07"
+  ],
+  "COMMON::Mathematics::Trigonometry": [
+    "m11-03",
+    "m12-02"
+  ],
+  "COMMON::Mathematics::Coordinate Geometry": [
+    "m11-08",
+    "m11-09"
+  ],
+  "COMMON::Mathematics::Matrices and Determinants": [
+    "m12-03",
+    "m12-04"
+  ],
+  "COMMON::Mathematics::Limits and Continuity": [
+    "m11-10",
+    "m12-05"
+  ],
+  "COMMON::Mathematics::Applications of Derivatives": [
+    "m12-06"
+  ],
+  "COMMON::Mathematics::Integral Calculus": [
+    "m12-07",
+    "m12-08"
+  ],
+  "COMMON::Mathematics::Differential Equations": [
+    "m12-09"
+  ],
+  "COMMON::Mathematics::Vector Algebra": [
+    "m12-10"
+  ],
+  "COMMON::Mathematics::3D Geometry": [
+    "m12-11"
+  ],
+  "COMMON::Mathematics::Probability and Statistics": [
+    "m11-11",
+    "m11-12",
+    "m12-13"
+  ]
+}

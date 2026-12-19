@@ -1,0 +1,117 @@
+{
+  "exams": {
+    "KIITEE": {
+      "Physics": {
+        "Class 11": "Units and Measurements|Kinematics|Laws of Motion|Work, Energy and Power|Rotational Motion|Gravitation|Thermodynamics and Kinetic Theory|Oscillations and Waves|Motion in One Dimension|Motion in Two and Three Dimensions|Solids and Fluids|Transference of Heat",
+        "Class 12": "Electrostatics|Current Electricity|Magnetism|Electromagnetic Induction and AC|Optics|Modern Physics|Semiconductors|Thermal and Chemical Effects of Currents|Magnetostatics|Electromagnetic Waves|Electrons and Photons|Nuclear Chemistry"
+      },
+      "Chemistry": {
+        "Class 11": "Mole Concept|Atomic Structure|Periodicity|Chemical Bonding|Thermodynamics|Chemical Equilibrium|Redox Reactions|GOC and Hydrocarbons|States of Matter|Surface Chemistry|Chemistry of Non-Metals|Lighter and Heavy Metals",
+        "Class 12": "Solutions|Electrochemistry|Chemical Kinetics|Coordination Compounds|Organic Oxygen Compounds|Organic Nitrogen Compounds|Biomolecules|Representative Elements|Transition Metals and Lanthanides|Organometallics|Polymers|Environmental Chemistry"
+      },
+      "Mathematics": {
+        "Class 11": "Sets, Relations and Functions|Complex Numbers and Quadratic Equations|Permutations and Combinations|Binomial Theorem|Sequences and Series|Trigonometry|Coordinate Geometry",
+        "Class 12": "Matrices and Determinants|Limits and Continuity|Applications of Derivatives|Integral Calculus|Differential Equations|Vector Algebra|3D Geometry|Probability and Statistics|Two-Dimensional Geometry"
+      }
+    },
+    "LPUNEST": {
+      "Physics": {
+        "Class 11": "Units and Measurements|Kinematics|Laws of Motion|Work, Energy and Power|Rotational Motion|Gravitation|Thermodynamics and Kinetic Theory|Oscillations and Waves|Properties of Solids and Liquids",
+        "Class 12": "Electrostatics|Current Electricity|Magnetism|Electromagnetic Induction and AC|Optics|Modern Physics|Semiconductors|Ray Optics and Wave Optics|Experimental Skills"
+      },
+      "Chemistry": {
+        "Class 11": "Mole Concept|Atomic Structure|Periodicity|Chemical Bonding|Thermodynamics|Chemical Equilibrium|Redox Reactions|GOC and Hydrocarbons|p-Block Elements|d- and f-Block Elements",
+        "Class 12": "Solutions|Electrochemistry|Chemical Kinetics|Coordination Compounds|Organic Oxygen Compounds|Organic Nitrogen Compounds|Biomolecules|Halogen Compounds|Alcohols, Phenols and Ethers|Practical Chemistry"
+      },
+      "Mathematics": {
+        "Class 11": "Sets, Relations and Functions|Complex Numbers and Quadratic Equations|Permutations and Combinations|Binomial Theorem|Sequences and Series|Trigonometry|Coordinate Geometry|Linear Inequalities",
+        "Class 12": "Matrices and Determinants|Limits and Continuity|Applications of Derivatives|Integral Calculus|Differential Equations|Vector Algebra|3D Geometry|Probability and Statistics|Statistics"
+      },
+      "English": {
+        "Class 11": "Grammar Fundamentals|Vocabulary|Sentence Structure",
+        "Class 12": "Reading Comprehension|Sentence Correction|Synonyms and Antonyms"
+      }
+    },
+    "GECET": {
+      "Physics": {
+        "Class 11": "Units and Measurements|Kinematics|Laws of Motion|Work, Energy and Power|Rotational Motion|Gravitation|Thermodynamics and Kinetic Theory|Oscillations and Waves|Physical World|Mechanical Properties of Solids and Fluids",
+        "Class 12": "Electrostatics|Current Electricity|Magnetism|Electromagnetic Induction and AC|Optics|Modern Physics|Semiconductors|Electromagnetic Waves|Experimental Skills"
+      },
+      "Chemistry": {
+        "Class 11": "Mole Concept|Atomic Structure|Periodicity|Chemical Bonding|Thermodynamics|Chemical Equilibrium|Redox Reactions|GOC and Hydrocarbons|Hydrogen and s-Block",
+        "Class 12": "Solutions|Electrochemistry|Chemical Kinetics|Coordination Compounds|Organic Oxygen Compounds|Organic Nitrogen Compounds|Biomolecules|Polymers|Chemistry in Everyday Life"
+      },
+      "Mathematics": {
+        "Class 11": "Sets, Relations and Functions|Complex Numbers and Quadratic Equations|Permutations and Combinations|Binomial Theorem|Sequences and Series|Trigonometry|Coordinate Geometry|Straight Lines and Circles",
+        "Class 12": "Matrices and Determinants|Limits and Continuity|Applications of Derivatives|Integral Calculus|Differential Equations|Vector Algebra|3D Geometry|Probability and Statistics|Conic Sections|Linear Programming"
+      },
+      "Aptitude & Reasoning": {
+        "Class 11": "Number System|Ratio and Proportion|Percentages|Averages|Profit and Loss|Time, Speed and Distance",
+        "Class 12": "Reading Comprehension|Coding-Decoding|Blood Relations|Series|Syllogisms|Puzzles|Data Interpretation"
+      }
+    },
+    "AEEE": {
+      "Physics": {
+        "Class 11": "Units and Measurements|Kinematics|Laws of Motion|Work, Energy and Power|Rotational Motion|Gravitation|Thermodynamics and Kinetic Theory|Oscillations and Waves|Properties of Solids and Fluids",
+        "Class 12": "Electrostatics|Current Electricity|Magnetism|Electromagnetic Induction and AC|Optics|Modern Physics|Semiconductors|Electromagnetic Waves"
+      },
+      "Chemistry": {
+        "Class 11": "Mole Concept|Atomic Structure|Periodicity|Chemical Bonding|Thermodynamics|Chemical Equilibrium|Redox Reactions|GOC and Hydrocarbons|States of Matter",
+        "Class 12": "Solutions|Electrochemistry|Chemical Kinetics|Coordination Compounds|Organic Oxygen Compounds|Organic Nitrogen Compounds|Biomolecules|p-Block Elements|d- and f-Block Elements"
+      },
+      "Mathematics": {
+        "Class 11": "Sets, Relations and Functions|Complex Numbers and Quadratic Equations|Permutations and Combinations|Binomial Theorem|Sequences and Series|Trigonometry|Coordinate Geometry",
+        "Class 12": "Matrices and Determinants|Limits and Continuity|Applications of Derivatives|Integral Calculus|Differential Equations|Vector Algebra|3D Geometry|Probability and Statistics|Coordinate Geometry"
+      },
+      "English": {
+        "Class 11": "Grammar Fundamentals|Vocabulary|Sentence Structure",
+        "Class 12": "Reading Comprehension|Sentence Correction|Synonyms and Antonyms"
+      }
+    },
+    "CUCET": {
+      "Physics": {
+        "Class 11": "Units and Measurements|Kinematics|Laws of Motion|Work, Energy and Power|Rotational Motion|Gravitation|Thermodynamics and Kinetic Theory|Oscillations and Waves|Physical World|Properties of Bulk Matter",
+        "Class 12": "Electrostatics|Current Electricity|Magnetism|Electromagnetic Induction and AC|Optics|Modern Physics|Semiconductors|Electromagnetic Waves|Electronic Devices"
+      },
+      "Chemistry": {
+        "Class 11": "Mole Concept|Atomic Structure|Periodicity|Chemical Bonding|Thermodynamics|Chemical Equilibrium|Redox Reactions|GOC and Hydrocarbons|States of Matter|p-Block Elements",
+        "Class 12": "Solutions|Electrochemistry|Chemical Kinetics|Coordination Compounds|Organic Oxygen Compounds|Organic Nitrogen Compounds|Biomolecules|Haloalkanes and Haloarenes|Chemistry in Everyday Life"
+      },
+      "Mathematics": {
+        "Class 11": "Sets, Relations and Functions|Complex Numbers and Quadratic Equations|Permutations and Combinations|Binomial Theorem|Sequences and Series|Trigonometry|Coordinate Geometry|Linear Inequalities",
+        "Class 12": "Matrices and Determinants|Limits and Continuity|Applications of Derivatives|Integral Calculus|Differential Equations|Vector Algebra|3D Geometry|Probability and Statistics|Linear Programming"
+      },
+      "English": {
+        "Class 11": "Grammar Fundamentals|Vocabulary|Sentence Structure",
+        "Class 12": "Reading Comprehension|Sentence Correction|Synonyms and Antonyms"
+      },
+      "Aptitude & Reasoning": {
+        "Class 11": "Percentages|Ratio and Proportion|Averages|Number System",
+        "Class 12": "Logical Reasoning|Coding-Decoding|Blood Relations|Series and Puzzles|Data Interpretation"
+      }
+    },
+    "MET": {
+      "Physics": {
+        "Class 11": "Units and Measurements|Kinematics|Laws of Motion|Work, Energy and Power|Rotational Motion|Gravitation|Thermodynamics and Kinetic Theory|Oscillations and Waves|Properties of Solids and Liquids",
+        "Class 12": "Electrostatics|Current Electricity|Magnetism|Electromagnetic Induction and AC|Optics|Modern Physics|Semiconductors|Electromagnetic Waves|Experimental Skills"
+      },
+      "Chemistry": {
+        "Class 11": "Mole Concept|Atomic Structure|Periodicity|Chemical Bonding|Thermodynamics|Chemical Equilibrium|Redox Reactions|GOC and Hydrocarbons|p-Block Elements",
+        "Class 12": "Solutions|Electrochemistry|Chemical Kinetics|Coordination Compounds|Organic Oxygen Compounds|Organic Nitrogen Compounds|Biomolecules|d- and f-Block Elements|Practical Chemistry"
+      },
+      "Mathematics": {
+        "Class 11": "Sets, Relations and Functions|Complex Numbers and Quadratic Equations|Permutations and Combinations|Binomial Theorem|Sequences and Series|Trigonometry|Coordinate Geometry",
+        "Class 12": "Matrices and Determinants|Limits and Continuity|Applications of Derivatives|Integral Calculus|Differential Equations|Vector Algebra|3D Geometry|Probability and Statistics|Coordinate Geometry"
+      },
+      "English": {
+        "Class 11": "Grammar Fundamentals|Vocabulary|Sentence Structure",
+        "Class 12": "Reading Comprehension|Sentence Correction|Synonyms and Antonyms"
+      }
+    }
+  },
+  "common": {
+    "Physics": "Units and Measurements|Kinematics|Laws of Motion|Work, Energy and Power|Rotational Motion|Gravitation|Thermodynamics and Kinetic Theory|Oscillations and Waves|Electrostatics|Current Electricity|Magnetism|Electromagnetic Induction and AC|Optics|Modern Physics|Semiconductors",
+    "Chemistry": "Mole Concept|Atomic Structure|Periodicity|Chemical Bonding|Thermodynamics|Chemical Equilibrium|Redox Reactions|GOC and Hydrocarbons|Solutions|Electrochemistry|Chemical Kinetics|Coordination Compounds|Organic Oxygen Compounds|Organic Nitrogen Compounds|Biomolecules",
+    "Mathematics": "Sets, Relations and Functions|Complex Numbers and Quadratic Equations|Permutations and Combinations|Binomial Theorem|Sequences and Series|Trigonometry|Coordinate Geometry|Matrices and Determinants|Limits and Continuity|Applications of Derivatives|Integral Calculus|Differential Equations|Vector Algebra|3D Geometry|Probability and Statistics"
+  }
+}
