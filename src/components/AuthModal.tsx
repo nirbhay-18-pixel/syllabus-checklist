@@ -21,6 +21,10 @@ interface AuthModalProps {
   syncStatus: CloudSyncStatus;
   lastSyncedAt: string | null;
   syncError: string | null;
+  isPasswordRecovery?: boolean;
+  recoveryUserId?: string | null;
+  recoveryError?: string | null;
+  onRecoveryComplete?: () => void;
   onSyncNow: () => void;
   onSignOut: () => Promise<void>;
   onClose: () => void;
@@ -59,6 +63,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   syncStatus,
   lastSyncedAt,
   syncError,
+  isPasswordRecovery = false,
+  recoveryUserId = null,
+  recoveryError = null,
+  onRecoveryComplete,
   onSyncNow,
   onSignOut,
   onClose,
@@ -76,19 +84,90 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   useEffect(() => {
     if (!open) return;
-    setFeedback(null);
+    if (isPasswordRecovery && recoveryError) {
+      setFeedback({ kind: 'error', text: recoveryError });
+    } else {
+      setFeedback(null);
+    }
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+  }, [open, onClose, isPasswordRecovery, recoveryError]);
 
   if (!open) return null;
+
+  const authRedirectUrl =
+    typeof window !== 'undefined' ? `${window.location.origin}/` : undefined;
 
   const switchTab = (next: AuthTab) => {
     setTab(next);
     setFeedback(null);
+  };
+
+  const handleRecoverySubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFeedback(null);
+
+    if (!isSupabaseConfigured || !supabase) {
+      setFeedback({
+        kind: 'error',
+        text: 'Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY first.',
+      });
+      return;
+    }
+
+    if (password.length < 8) {
+      setFeedback({ kind: 'error', text: 'New password must be at least 8 characters.' });
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setFeedback({ kind: 'error', text: 'Passwords do not match.' });
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      const sessionUser = sessionData.session?.user;
+      if (sessionError || !sessionUser) {
+        setFeedback({
+          kind: 'error',
+          text: 'Your recovery session has expired or is invalid. Request a new password reset link.',
+        });
+        return;
+      }
+      if (recoveryUserId && sessionUser.id !== recoveryUserId) {
+        setFeedback({
+          kind: 'error',
+          text: 'Active session does not match the recovery link account. Sign out and reopen the email link.',
+        });
+        return;
+      }
+
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) {
+        setFeedback({ kind: 'error', text: error.message });
+      } else {
+        setPassword('');
+        setConfirmPassword('');
+        setFeedback({
+          kind: 'success',
+          text: 'Your password has been updated. You are now signed in.',
+        });
+        // Clear any recovery hash fragment from the URL bar.
+        if (typeof window !== 'undefined' && window.location.hash) {
+          window.history.replaceState(null, '', `${window.location.origin}${window.location.pathname}`);
+        }
+        onRecoveryComplete?.();
+      }
+    } catch {
+      setFeedback({ kind: 'error', text: 'Unable to update password right now. Try again.' });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -138,7 +217,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           email: cleanEmail,
           password,
           options: {
-            emailRedirectTo: window.location.origin,
+            emailRedirectTo: authRedirectUrl,
             data: cleanName ? { display_name: cleanName } : undefined,
           },
         });
@@ -158,14 +237,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         }
       } else {
         const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
-          redirectTo: window.location.origin,
+          redirectTo: authRedirectUrl,
         });
         if (error) {
           setFeedback({ kind: 'error', text: error.message });
         } else {
           setFeedback({
             kind: 'success',
-            text: 'Password reset link sent. Check your email to set a new password.',
+            text: 'If an account exists for that email, a password reset link has been sent.',
           });
         }
       }
@@ -191,7 +270,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: window.location.origin,
+          redirectTo: authRedirectUrl,
         },
       });
       if (error) {
@@ -235,13 +314,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               id="auth-modal-title"
               className="mt-1 font-display text-xl font-semibold text-slate-50"
             >
-              {user
-                ? 'Your study account'
-                : tab === 'signin'
-                  ? 'Sign in to sync progress'
-                  : tab === 'signup'
-                    ? 'Create your account'
-                    : 'Reset your password'}
+              {isPasswordRecovery
+                ? 'Set a new password'
+                : user
+                  ? 'Your study account'
+                  : tab === 'signin'
+                    ? 'Sign in to sync progress'
+                    : tab === 'signup'
+                      ? 'Create your account'
+                      : 'Reset your password'}
             </h2>
           </div>
 
@@ -255,8 +336,118 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </button>
         </div>
 
-        {/* SIGNED-IN VIEW */}
-        {user ? (
+        {/* PASSWORD RECOVERY VIEW */}
+        {isPasswordRecovery ? (
+          <div className="mt-5 space-y-4">
+            {feedback && (
+              <div
+                role="status"
+                className={`border px-3.5 py-2.5 text-xs ${
+                  feedback.kind === 'success'
+                    ? 'border-sky-300/35 bg-sky-300/10 text-sky-100'
+                    : 'border-rose-400/35 bg-rose-500/10 text-rose-200'
+                }`}
+              >
+                {feedback.text}
+              </div>
+            )}
+
+            {recoveryError ? (
+              <div className="space-y-3">
+                <p className="text-xs leading-relaxed text-slate-400">
+                  Request a fresh password reset email from the Reset tab to continue.
+                </p>
+                <div className="flex items-center justify-end gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      switchTab('reset');
+                      onClose();
+                    }}
+                    className="min-h-[40px] border border-sky-300/45 bg-sky-300/14 px-4 py-2 text-xs font-medium text-sky-100 transition-colors hover:bg-sky-300/24"
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleRecoverySubmit} className="space-y-3.5" noValidate>
+                <p className="text-xs leading-relaxed text-slate-400">
+                  Choose a strong new password (minimum 8 characters) for{' '}
+                  <span className="font-medium text-slate-200">
+                    {user?.email || 'your account'}
+                  </span>
+                  .
+                </p>
+                <div>
+                  <label
+                    htmlFor="recovery-new-password"
+                    className="mb-1 block text-[11px] font-medium text-slate-300"
+                  >
+                    New password
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="recovery-new-password"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="At least 8 characters"
+                      className="h-10 w-full border border-slate-400/22 bg-[#060a14] pr-10 pl-3 text-sm text-slate-100 placeholder:text-slate-500 focus:border-sky-300 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((s) => !s)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="absolute top-0 right-0 flex h-10 w-10 items-center justify-center text-slate-400 hover:text-slate-100"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="recovery-confirm-password"
+                    className="mb-1 block text-[11px] font-medium text-slate-300"
+                  >
+                    Confirm new password
+                  </label>
+                  <input
+                    id="recovery-confirm-password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    required
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Re-enter new password"
+                    className="h-10 w-full border border-slate-400/22 bg-[#060a14] px-3 text-sm text-slate-100 placeholder:text-slate-500 focus:border-sky-300 focus:outline-none"
+                  />
+                </div>
+
+                <div className="flex items-center justify-end gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={handleSignOutClick}
+                    disabled={submitting}
+                    className="min-h-[40px] border border-slate-400/25 px-4 py-2 text-xs font-medium text-slate-200 transition-colors hover:border-slate-300/40 hover:text-white disabled:opacity-50"
+                  >
+                    Cancel &amp; Sign Out
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="flex min-h-[40px] items-center justify-center border border-sky-200/70 bg-sky-300/18 px-4 py-2 text-xs font-medium text-sky-50 transition-colors hover:bg-sky-300/28 disabled:opacity-55"
+                  >
+                    {submitting ? 'Updating…' : 'Update Password'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        ) : user ? (
           <div className="mt-5 space-y-5">
             <div className="flex items-center gap-3.5 border border-slate-400/15 bg-[#060a14] p-4">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center border border-sky-300/40 bg-sky-300/15 font-mono text-sm font-semibold text-sky-100">
@@ -303,8 +494,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             </div>
 
             <p className="text-xs leading-relaxed text-slate-400">
-              Your checklist saves locally first and automatically syncs across devices under your
-              Supabase account. Signing out keeps your local copy on this device.
+              Your checklist saves locally under an isolated per-account browser slot and
+              automatically syncs across devices under your Supabase account. Signing out switches
+              the view back to guest mode without merging your data into another account.
             </p>
 
             <div className="flex items-center justify-end gap-3 pt-1">

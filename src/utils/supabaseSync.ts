@@ -101,6 +101,23 @@ export function mergeTrackerStates(
   };
 }
 
+async function assertActiveSessionMatches(expectedUserId: string): Promise<void> {
+  if (!supabase) {
+    throw new Error('Supabase is not configured yet.');
+  }
+  const cleanExpected = expectedUserId.trim();
+  if (!cleanExpected) {
+    throw new Error('Missing authenticated user ID.');
+  }
+  const { data, error } = await supabase.auth.getSession();
+  if (error || !data.session?.user) {
+    throw new Error('Your session has expired. Please sign in again.');
+  }
+  if (data.session.user.id !== cleanExpected) {
+    throw new Error('Active account changed. Sync aborted to protect account data.');
+  }
+}
+
 /**
  * Fetches the signed-in user's tracker state from Supabase `user_tracker_state`.
  * Returns null if no row exists yet.
@@ -109,6 +126,7 @@ export async function fetchCloudTrackerState(
   userId: string
 ): Promise<{ state: OrbitStorageState; updatedAt: string } | null> {
   if (!supabase) return null;
+  await assertActiveSessionMatches(userId);
   const { data, error } = await supabase
     .from('user_tracker_state')
     .select('user_id, state, updated_at')
@@ -119,6 +137,9 @@ export async function fetchCloudTrackerState(
     throw new Error('Could not load saved cloud progress.');
   }
   if (!data) return null;
+  if (data.user_id !== userId) {
+    throw new Error('Cloud record ownership mismatch. Sync aborted.');
+  }
 
   const validated = migrateAndValidateState(data.state);
   if (!validated) return null;
@@ -127,7 +148,7 @@ export async function fetchCloudTrackerState(
 
 /**
  * Upserts the signed-in user's tracker state to Supabase `user_tracker_state`.
- * Strictly scoped to `auth.uid()` by both client query and PostgreSQL RLS.
+ * Strictly scoped to `auth.uid()` by both client query, active session check, and PostgreSQL RLS.
  */
 export async function pushCloudTrackerState(
   userId: string,
@@ -136,6 +157,7 @@ export async function pushCloudTrackerState(
   if (!supabase) {
     throw new Error('Supabase is not configured yet.');
   }
+  await assertActiveSessionMatches(userId);
   const nowIso = new Date().toISOString();
   const { error } = await supabase.from('user_tracker_state').upsert(
     {

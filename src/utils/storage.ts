@@ -7,7 +7,45 @@ import {
   StudyPreferences,
 } from '../types/orbit';
 
-export const STORAGE_KEY = 'orbit_engineering_tracker_v1';
+export const LEGACY_STORAGE_KEY = 'orbit_engineering_tracker_v1';
+export const GUEST_STORAGE_KEY = 'orbit_engineering_tracker_guest_v2';
+export const USER_STORAGE_KEY_PREFIX = 'orbit_engineering_tracker_user_';
+export const STORAGE_KEY = GUEST_STORAGE_KEY;
+
+/**
+ * Returns a strictly scoped localStorage key so guest progress and every
+ * authenticated Supabase account remain completely isolated in the same browser.
+ */
+export function getStorageKeyForUser(userId: string | null | undefined): string {
+  if (!userId || typeof userId !== 'string') return GUEST_STORAGE_KEY;
+  const sanitized = userId.trim().replace(/[^a-zA-Z0-9_-]/g, '');
+  if (!sanitized) return GUEST_STORAGE_KEY;
+  return `${USER_STORAGE_KEY_PREFIX}${sanitized}_v2`;
+}
+
+/**
+ * Reads any legacy unscoped v1 data without deleting or mutating it.
+ * Used only to preserve guest progress — NEVER auto-merged into an authenticated account.
+ */
+export function readLegacyUnscopedState(): OrbitStorageState | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (!raw) return null;
+    return migrateAndValidateState(JSON.parse(raw));
+  } catch {
+    return null;
+  }
+}
+
+export function hasLegacyUnscopedState(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return Boolean(window.localStorage.getItem(LEGACY_STORAGE_KEY));
+  } catch {
+    return false;
+  }
+}
 
 export function createEmptyChapterProgress(): ChapterProgress {
   return {
@@ -122,22 +160,35 @@ export function migrateAndValidateState(raw: unknown): OrbitStorageState | null 
   return base;
 }
 
-export function loadOrbitState(): OrbitStorageState {
+export function loadOrbitState(userId?: string | null): OrbitStorageState {
   if (typeof window === 'undefined') return createEmptyState();
+  const key = getStorageKeyForUser(userId);
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return createEmptyState();
-    const parsed = JSON.parse(raw);
-    return migrateAndValidateState(parsed) ?? createEmptyState();
+    const raw = window.localStorage.getItem(key);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return migrateAndValidateState(parsed) ?? createEmptyState();
+    }
+    // Only preserve legacy unscoped v1 progress under guest mode.
+    // Authenticated accounts MUST start from their own scoped key or cloud state
+    // so another student's local data can never leak across accounts.
+    if (!userId) {
+      const legacy = readLegacyUnscopedState();
+      if (legacy) {
+        return legacy;
+      }
+    }
+    return createEmptyState();
   } catch {
     return createEmptyState();
   }
 }
 
-export function saveOrbitState(state: OrbitStorageState): boolean {
+export function saveOrbitState(state: OrbitStorageState, userId?: string | null): boolean {
   if (typeof window === 'undefined') return false;
+  const key = getStorageKeyForUser(userId);
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    window.localStorage.setItem(key, JSON.stringify(state));
     return true;
   } catch {
     return false;

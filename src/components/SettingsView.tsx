@@ -14,7 +14,7 @@ import type { User } from '@supabase/supabase-js';
 import { EXAM_DISPLAY_NAMES, EXAMS } from '../data/syllabus';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { ExamId, OrbitStorageState, StudyPreferences } from '../types/orbit';
-import { exportOrbitJson, parseImportedJson, STORAGE_KEY } from '../utils/storage';
+import { exportOrbitJson, getStorageKeyForUser, parseImportedJson } from '../utils/storage';
 import { CloudSyncStatus } from '../utils/supabaseSync';
 
 interface SettingsViewProps {
@@ -105,9 +105,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           Settings &amp; Offline Backup
         </h2>
         <p className="mt-2 text-sm text-slate-400">
-          Your preparation data is saved locally inside this browser under{' '}
-          <span className="font-mono text-slate-300">{STORAGE_KEY}</span>, and optionally synced
-          across devices through your Supabase account.
+          Your preparation data is saved locally inside this browser in an isolated slot (
+          <span className="font-mono text-slate-300">{getStorageKeyForUser(user?.id)}</span>
+          ), and optionally synced across devices through your Supabase account.
         </p>
       </div>
 

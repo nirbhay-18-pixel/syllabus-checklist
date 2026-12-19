@@ -35,7 +35,9 @@ import {
 import {
   computeStudyStreak,
   createEmptyChapterProgress,
+  getStorageKeyForUser,
   loadOrbitState,
+  migrateAndValidateState,
   recordActivity,
   saveOrbitState,
 } from './utils/storage';
@@ -73,15 +75,47 @@ export default function App() {
   const [syncStatus, setSyncStatus] = useState<CloudSyncStatus>('idle');
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
+  const [recoveryUserId, setRecoveryUserId] = useState<string | null>(null);
+  const [recoveryError, setRecoveryError] = useState<string | null>(null);
 
   const scrollRef = useRef(0);
   const latestStateRef = useRef(state);
   const syncedUserIdRef = useRef<string | null>(null);
+  const activeUserIdRef = useRef<string | null>(null);
+  const storageScopeRef = useRef<string | null>(null);
+  const syncGenerationRef = useRef(0);
   const suppressAutoPushRef = useRef(false);
+  const suppressNextLocalSaveRef = useRef(false);
 
   useEffect(() => {
     latestStateRef.current = state;
   }, [state]);
+
+  // Detect invalid/expired auth or password recovery link errors returned in the URL
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const searchParams = new URLSearchParams(window.location.search);
+    const errorCode = hashParams.get('error_code') || searchParams.get('error_code');
+    const errorParam = hashParams.get('error') || searchParams.get('error');
+    const errorDesc =
+      hashParams.get('error_description') || searchParams.get('error_description');
+
+    if (errorCode || errorParam) {
+      const friendly =
+        errorCode === 'otp_expired' || /expired|invalid/i.test(errorDesc ?? '')
+          ? 'This verification or password reset link is invalid or has expired. Request a new link below.'
+          : 'Unable to complete authentication from that link. Please try again.';
+      setRecoveryError(friendly);
+      setIsPasswordRecovery(true);
+      setAuthModalOpen(true);
+
+      // Remove error query/hash parameters so refreshes do not re-trigger the alert.
+      const cleanUrl = `${window.location.origin}${window.location.pathname}`;
+      window.history.replaceState(null, '', cleanUrl);
+    }
+  }, []);
 
   // Sync scroll fraction to 3D scene smoothly without re-rendering React
   useEffect(() => {
@@ -94,39 +128,117 @@ export default function App() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Persist every state change immediately to localStorage
+  // Persist every state change to the strictly scoped localStorage key for the active account (or guest)
   useEffect(() => {
-    saveOrbitState(state);
+    if (suppressNextLocalSaveRef.current) {
+      suppressNextLocalSaveRef.current = false;
+      return;
+    }
+    saveOrbitState(state, storageScopeRef.current);
   }, [state]);
 
-  const hydrateFromCloud = useCallback(async (userId: string) => {
+  // Multi-tab sync strictly scoped to the currently active user (or guest)
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      const activeKey = getStorageKeyForUser(activeUserIdRef.current);
+      if (event.key !== activeKey || !event.newValue) return;
+      try {
+        const parsed = migrateAndValidateState(JSON.parse(event.newValue));
+        if (!parsed) return;
+        suppressAutoPushRef.current = true;
+        suppressNextLocalSaveRef.current = true;
+        setState(parsed);
+        setActiveExamId(parsed.preferences.lastExamId || 'JEE_MAIN');
+      } catch {
+        // Ignore malformed external storage writes.
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
+  const clearAuthenticatedContext = useCallback(() => {
+    syncGenerationRef.current += 1;
+    syncedUserIdRef.current = null;
+    activeUserIdRef.current = null;
+    storageScopeRef.current = null;
+    suppressAutoPushRef.current = true;
+    suppressNextLocalSaveRef.current = true;
+    const guestState = loadOrbitState(null);
+    setState(guestState);
+    setActiveExamId(guestState.preferences.lastExamId || 'JEE_MAIN');
+    setPendingReset(null);
+    setSyncStatus('idle');
+    setSyncError(null);
+    setLastSyncedAt(null);
+  }, []);
+
+  const hydrateFromCloud = useCallback(async (userId: string, generation: number) => {
     if (!supabase) return;
+    const isStale = () =>
+      syncGenerationRef.current !== generation || activeUserIdRef.current !== userId;
+
     setSyncStatus('syncing');
     setSyncError(null);
     try {
+      // Snapshot ONLY this user's scoped local storage (never guest or prior user state).
+      const scopedLocalSnapshot = loadOrbitState(userId);
       const cloudRow = await fetchCloudTrackerState(userId);
-      const localSnapshot = latestStateRef.current;
+      if (isStale()) return;
 
       if (cloudRow) {
-        const merged = mergeTrackerStates(localSnapshot, cloudRow.state);
+        const merged = mergeTrackerStates(scopedLocalSnapshot, cloudRow.state);
+        storageScopeRef.current = userId;
         suppressAutoPushRef.current = true;
         setState(merged);
         setActiveExamId(merged.preferences.lastExamId || 'JEE_MAIN');
         const ts = await pushCloudTrackerState(userId, merged);
+        if (isStale()) return;
         setLastSyncedAt(ts);
-      } else if (hasAnyProgress(localSnapshot)) {
-        const ts = await pushCloudTrackerState(userId, localSnapshot);
+      } else if (hasAnyProgress(scopedLocalSnapshot)) {
+        storageScopeRef.current = userId;
+        suppressAutoPushRef.current = true;
+        setState(scopedLocalSnapshot);
+        setActiveExamId(scopedLocalSnapshot.preferences.lastExamId || 'JEE_MAIN');
+        const ts = await pushCloudTrackerState(userId, scopedLocalSnapshot);
+        if (isStale()) return;
         setLastSyncedAt(ts);
       } else {
+        storageScopeRef.current = userId;
+        suppressAutoPushRef.current = true;
+        setState(scopedLocalSnapshot);
+        setActiveExamId(scopedLocalSnapshot.preferences.lastExamId || 'JEE_MAIN');
         setLastSyncedAt(new Date().toISOString());
       }
       syncedUserIdRef.current = userId;
       setSyncStatus('synced');
     } catch (err) {
+      if (isStale()) return;
       setSyncStatus('error');
       setSyncError(err instanceof Error ? err.message : 'Unable to sync with Supabase.');
     }
   }, []);
+
+  const activateAccountScope = useCallback(
+    (nextUser: User) => {
+      const generation = ++syncGenerationRef.current;
+      activeUserIdRef.current = nextUser.id;
+      storageScopeRef.current = nextUser.id;
+      syncedUserIdRef.current = null;
+      setPendingReset(null);
+
+      // Immediately isolate in-memory state to the newly authenticated user's own local bucket
+      // so the previous account's chapters are never displayed or merged.
+      const userLocalState = loadOrbitState(nextUser.id);
+      suppressAutoPushRef.current = true;
+      suppressNextLocalSaveRef.current = true;
+      setState(userLocalState);
+      setActiveExamId(userLocalState.preferences.lastExamId || 'JEE_MAIN');
+
+      void hydrateFromCloud(nextUser.id, generation);
+    },
+    [hydrateFromCloud]
+  );
 
   // Listen to Supabase Auth session changes
   useEffect(() => {
@@ -137,22 +249,50 @@ export default function App() {
       if (!active) return;
       const nextUser = data.session?.user ?? null;
       setUser(nextUser);
-      if (nextUser && syncedUserIdRef.current !== nextUser.id) {
-        void hydrateFromCloud(nextUser.id);
+      if (nextUser) {
+        if (window.location.hash.includes('type=recovery')) {
+          setIsPasswordRecovery(true);
+          setRecoveryUserId(nextUser.id);
+          setRecoveryError(null);
+          setAuthModalOpen(true);
+        } else if (activeUserIdRef.current !== nextUser.id) {
+          activateAccountScope(nextUser);
+        }
+      } else {
+        clearAuthenticatedContext();
       }
     });
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
       const nextUser = session?.user ?? null;
       setUser(nextUser);
-      if (!nextUser) {
-        syncedUserIdRef.current = null;
-        setSyncStatus('idle');
-        setSyncError(null);
-        setLastSyncedAt(null);
-      } else if (syncedUserIdRef.current !== nextUser.id) {
-        void hydrateFromCloud(nextUser.id);
+
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsPasswordRecovery(true);
+        setRecoveryUserId(nextUser?.id ?? null);
+        setRecoveryError(null);
+        setAuthModalOpen(true);
+        return;
+      }
+
+      if (event === 'SIGNED_OUT' || !nextUser) {
+        setIsPasswordRecovery(false);
+        setRecoveryUserId(null);
+        clearAuthenticatedContext();
+        return;
+      }
+
+      if (event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
+        // Keep current scope if same account; switch strictly if user ID changed.
+        if (activeUserIdRef.current !== nextUser.id) {
+          activateAccountScope(nextUser);
+        }
+        return;
+      }
+
+      if (activeUserIdRef.current !== nextUser.id) {
+        activateAccountScope(nextUser);
       }
     });
 
@@ -160,47 +300,77 @@ export default function App() {
       active = false;
       listener.subscription.unsubscribe();
     };
-  }, [hydrateFromCloud]);
+  }, [activateAccountScope, clearAuthenticatedContext]);
 
   // Debounced cloud sync whenever progress changes while signed in
   useEffect(() => {
-    if (!supabase || !user || syncedUserIdRef.current !== user.id) return;
+    if (!supabase || !user || isPasswordRecovery) return;
+    if (syncedUserIdRef.current !== user.id || activeUserIdRef.current !== user.id) return;
     if (suppressAutoPushRef.current) {
       suppressAutoPushRef.current = false;
       return;
     }
 
+    const targetUserId = user.id;
+    const generation = syncGenerationRef.current;
+    const snapshot = state;
     const timer = window.setTimeout(() => {
+      if (syncGenerationRef.current !== generation || activeUserIdRef.current !== targetUserId) {
+        return;
+      }
       setSyncStatus('syncing');
       setSyncError(null);
-      void pushCloudTrackerState(user.id, state)
+      void pushCloudTrackerState(targetUserId, snapshot)
         .then((ts) => {
+          if (
+            syncGenerationRef.current !== generation ||
+            activeUserIdRef.current !== targetUserId
+          ) {
+            return;
+          }
           setLastSyncedAt(ts);
           setSyncStatus('synced');
         })
         .catch((err) => {
+          if (
+            syncGenerationRef.current !== generation ||
+            activeUserIdRef.current !== targetUserId
+          ) {
+            return;
+          }
           setSyncStatus('error');
           setSyncError(err instanceof Error ? err.message : 'Cloud sync failed.');
         });
     }, 800);
 
     return () => window.clearTimeout(timer);
-  }, [state, user]);
+  }, [state, user, isPasswordRecovery]);
 
   const handleSyncNow = useCallback(() => {
-    if (!user) return;
-    void hydrateFromCloud(user.id);
-  }, [user, hydrateFromCloud]);
+    if (!user || isPasswordRecovery) return;
+    const generation = ++syncGenerationRef.current;
+    void hydrateFromCloud(user.id, generation);
+  }, [user, isPasswordRecovery, hydrateFromCloud]);
 
   const handleSignOut = useCallback(async () => {
+    // Clear local in-memory account state immediately even if network sign-out fails.
+    setIsPasswordRecovery(false);
+    setRecoveryUserId(null);
+    setRecoveryError(null);
+    setUser(null);
+    clearAuthenticatedContext();
     if (!supabase) return;
     await supabase.auth.signOut();
-    syncedUserIdRef.current = null;
-    setUser(null);
-    setSyncStatus('idle');
-    setSyncError(null);
-    setLastSyncedAt(null);
-  }, []);
+  }, [clearAuthenticatedContext]);
+
+  const handleRecoveryComplete = useCallback(() => {
+    setIsPasswordRecovery(false);
+    setRecoveryUserId(null);
+    setRecoveryError(null);
+    if (user && activeUserIdRef.current !== user.id) {
+      activateAccountScope(user);
+    }
+  }, [user, activateAccountScope]);
 
   const navigateTo = useCallback((section: NavSection) => {
     setActiveSection(section);
@@ -569,9 +739,19 @@ export default function App() {
         syncStatus={syncStatus}
         lastSyncedAt={lastSyncedAt}
         syncError={syncError}
+        isPasswordRecovery={isPasswordRecovery}
+        recoveryUserId={recoveryUserId}
+        recoveryError={recoveryError}
+        onRecoveryComplete={handleRecoveryComplete}
         onSyncNow={handleSyncNow}
         onSignOut={handleSignOut}
-        onClose={() => setAuthModalOpen(false)}
+        onClose={() => {
+          setAuthModalOpen(false);
+          if (recoveryError) {
+            setRecoveryError(null);
+            setIsPasswordRecovery(false);
+          }
+        }}
       />
     </div>
   );
